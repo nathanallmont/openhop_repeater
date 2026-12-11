@@ -73,8 +73,15 @@ class StorageCollector:
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
         self.sqlite_handler = SQLiteHandler(self.storage_dir)
-        self.network_usage = NetworkUsageCollector(self.sqlite_handler)
-        self.network_usage.start()
+        # metrics.network_usage: false stops the host's interface byte counts being
+        # sampled and stored every few seconds (and the /api/network_usage history);
+        # useful where the database sits on an SD card or several nodes share a host.
+        self.network_usage = None
+        if bool(metrics_config.get("network_usage", True)):
+            self.network_usage = NetworkUsageCollector(self.sqlite_handler)
+            self.network_usage.start()
+        else:
+            logger.info("Network usage history disabled")
         self.rrd_handler = None
         if self.rrd_enabled:
             candidate_rrd_handler = RRDToolHandler(self.storage_dir)
@@ -102,7 +109,7 @@ class StorageCollector:
                     config=config,
                     stats_provider=self._get_live_stats,
                     radio_stats_provider=self._get_radio_stats,
-                    usage_recorder=self.network_usage.record_mqtt,
+                    usage_recorder=(self.network_usage.record_mqtt if self.network_usage else None),
                 )
                 self.mqtt_handler.connect()
 

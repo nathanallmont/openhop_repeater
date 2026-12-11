@@ -155,6 +155,11 @@ metrics:
   # Store historical metrics in RRDtool when available.
   # When disabled, chart APIs calculate metrics from repeater.db.
   rrd_enabled: true
+  # Sample and store the host's network interface byte counts every 10 s
+  # (shown as network usage history). Turn off to spare an SD card.
+  network_usage: true
+  # Seconds between noise floor and CRC error samples; 0 turns them off.
+  noise_floor_interval_s: 30
 
 # Local GPS receiver. When enabled, the daemon reads NMEA sentences from the
 # configured source and exposes parsed data at /api/gps.

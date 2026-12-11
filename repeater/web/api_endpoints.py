@@ -3998,8 +3998,12 @@ class APIEndpoints:
             cherrypy.response.status = 400
             return self._error("hours must be an integer between 1 and 168")
         selected_hours = int(hours) if hours is not None else int(days or 1) * 24
+        usage = getattr(self._get_storage(), "network_usage", None)
+        if usage is None:
+            cherrypy.response.status = 404
+            return self._error("Network usage history is turned off (metrics.network_usage)")
         try:
-            return self._get_storage().network_usage.snapshot(hours=selected_hours)
+            return usage.snapshot(hours=selected_hours)
         except Exception:  # noqa: BLE001 - never expose storage exception details
             cherrypy.response.status = 503
             return self._error("Network usage history unavailable")

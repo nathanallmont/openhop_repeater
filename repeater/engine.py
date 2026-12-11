@@ -264,7 +264,14 @@ class RepeaterHandler(BaseHandler):
         self.last_noise_measurement = time.time()
         self.last_cache_cleanup = time.time()
         self.last_db_cleanup = time.time()
-        self.noise_floor_interval = NOISE_FLOOR_INTERVAL  # 30 seconds
+        # metrics.noise_floor_interval_s: seconds between noise floor and CRC error
+        # samples (default 30); 0 turns sampling off, as where the radio is virtual.
+        metrics_config = config.get("metrics")
+        if not isinstance(metrics_config, dict):
+            metrics_config = {}
+        self.noise_floor_interval = max(
+            0.0, float(metrics_config.get("noise_floor_interval_s", NOISE_FLOOR_INTERVAL))
+        )
         self._background_task = None
         self._cached_noise_floor = None
         # Last sample per radio id, on a fabric only. /stats reports the default
@@ -2664,7 +2671,10 @@ class RepeaterHandler(BaseHandler):
                 current_time = time.time()
 
                 # Check noise floor recording (every 30 seconds)
-                if current_time - self.last_noise_measurement >= self.noise_floor_interval:
+                if (
+                    self.noise_floor_interval > 0
+                    and current_time - self.last_noise_measurement >= self.noise_floor_interval
+                ):
                     await self._record_noise_floor_async()
                     await self._record_crc_errors_async()
                     self.last_noise_measurement = current_time
