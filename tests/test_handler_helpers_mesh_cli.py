@@ -1204,3 +1204,29 @@ def test_ver_survives_a_core_without_a_version(monkeypatch):
     monkeypatch.delattr(openhop_core, "__version__", raising=False)
     cli = MeshCLI("/tmp/cfg.yaml", _base_config(), _cfg_mgr(), identity_type="repeater")
     assert cli.handle_command(b"\x00" * 32, "ver", True).endswith("(core vunknown)")
+
+
+@pytest.mark.parametrize(
+    ("identity_type", "role"), [("repeater", "repeater"), ("room_server", "room_server")]
+)
+def test_ver_leads_with_the_hosts_software_name(identity_type, role):
+    """A host (banshee-v) names itself in mesh.software_name; openHop's versions follow."""
+    import openhop_core
+
+    import repeater
+
+    config = _base_config()
+    config["mesh"] = {"software_name": "banshee-v 0.2.0"}
+    cli = MeshCLI("/tmp/cfg.yaml", config, _cfg_mgr(), identity_type=identity_type)
+    assert cli.handle_command(b"\x00" * 32, "ver", True) == (
+        f"banshee-v 0.2.0 (openHop_{role} v{repeater.__version__}, "
+        f"core v{getattr(openhop_core, '__version__', 'unknown')})"
+    )
+
+
+@pytest.mark.parametrize("name", ["", "   ", 7, None, ["x"]])
+def test_ver_ignores_a_blank_or_invalid_software_name(name):
+    config = _base_config()
+    config["mesh"] = {"software_name": name}
+    cli = MeshCLI("/tmp/cfg.yaml", config, _cfg_mgr(), identity_type="repeater")
+    assert cli.handle_command(b"\x00" * 32, "ver", True).startswith("openHop_repeater v")
