@@ -536,7 +536,16 @@ class MeshCLI:
         role = "room_server" if self.identity_type == "room_server" else "repeater"
         # A core without __version__ must not stop this module importing.
         core_version = getattr(openhop_core, "__version__", "unknown")
+        host = self._software_name()
+        if host:
+            return f"{host} (openHop_{role} v{repeater_version}, core v{core_version})"
         return f"openHop_{role} v{repeater_version} (core v{core_version})"
+
+    def _software_name(self) -> str:
+        """A host's own name from ``mesh.software_name`` (e.g. banshee-v), or ""."""
+        mesh = self.config.get("mesh") if isinstance(self.config, dict) else None
+        name = mesh.get("software_name") if isinstance(mesh, dict) else None
+        return name.strip()[:40] if isinstance(name, str) else ""
 
     # ==================== Get Commands ====================
 
